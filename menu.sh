@@ -1,7 +1,7 @@
 #!/bin/bash
 # menu.sh - cut-down Ubuntu server menu (public)
 # Install / update:  curl -sL andrewpayne68.github.io/srv | bash
-# Version: v1.06 - Andrew Payne and Claude
+# Version: v1.07 - Andrew Payne and Claude
 
 RESET='\033[0m'
 GRAY='\033[0;37m'
@@ -148,6 +148,55 @@ run_ssh_keys() {
     done
 }
 
+# ─── N: change server hostname ──────────────────────────────────────────────
+# A valid hostname: letters, digits and hyphens, 1-63 characters, no hyphen at either end
+valid_hostname() {
+    [[ "$1" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$ ]]
+}
+
+change_hostname() {
+    clear
+    local old new ans
+    old=$(hostname)
+    echo -e "${WHITE}Change server hostname${RESET}"; echo
+    echo "  Current hostname: $old"; echo
+    read -rp "New hostname (Enter to cancel): " new
+    new="$(echo "$new" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+    echo
+    if [ -z "$new" ]; then echo "No change."; pause; return; fi
+    if ! valid_hostname "$new"; then
+        echo -e "${RED}** \"$new\" isn't a valid hostname - no change **${RESET}"
+        echo "Use letters, numbers and hyphens only (max 63), not starting or ending with a hyphen."
+        pause; return
+    fi
+    if [ "$new" == "$old" ]; then echo "That's already the hostname - no change."; pause; return; fi
+    read -rp "Change hostname from $old to $new? [y/N] " ans
+    if [[ "${ans,,}" != "y" ]]; then echo "No change."; pause; return; fi
+    echo
+
+    if ! $SUDO hostnamectl set-hostname "$new"; then
+        echo -e "${RED}** hostnamectl failed - no change **${RESET}"; pause; return
+    fi
+
+    # Ubuntu maps the hostname to 127.0.1.1 in /etc/hosts - without it sudo warns "unable to resolve host"
+    $SUDO cp -p /etc/hosts /etc/hosts.bak
+    if grep -q "^127\.0\.1\.1[[:space:]]" /etc/hosts; then
+        $SUDO sed -i "s/^127\.0\.1\.1[[:space:]].*/127.0.1.1\t$new/" /etc/hosts
+    else
+        printf '127.0.1.1\t%s\n' "$new" | $SUDO tee -a /etc/hosts >/dev/null
+    fi
+    echo -e "${GREEN}Hostname changed to $(hostname)${RESET}"
+    echo "/etc/hosts updated (previous file saved as /etc/hosts.bak)"
+
+    # Stop cloud-init setting the old name back at the next boot
+    if [ -d /etc/cloud/cloud.cfg.d ]; then
+        echo "preserve_hostname: true" | $SUDO tee /etc/cloud/cloud.cfg.d/99-srv-preserve-hostname.cfg >/dev/null
+        echo "cloud-init told to keep the new hostname after a reboot"
+    fi
+    echo; echo "Your shell prompt shows the new name after you log in again."
+    pause
+}
+
 # ─── U: update these scripts from GitHub ────────────────────────────────────
 SCRIPT_FILES="menu.sh ubupdate.sh"
 
@@ -239,20 +288,22 @@ do
     echo "$((UP_SECONDS/3600))h $(((UP_SECONDS%3600)/60))m"
     tput sgr0
 
-    tput cup 9 15; echo -e "${WHITE}UBUNTU SERVER MENU BY ANDY PAYNE & CLAUDE - V1.06${RESET}"
+    tput cup 9 15; echo -e "${WHITE}UBUNTU SERVER MENU BY ANDY PAYNE & CLAUDE - V1.07${RESET}"
 
     tput cup 11 15; echo "1.  Update Ubuntu with ubupdate.sh"
     tput cup 12 15; echo "G.  Check Local Disks (Gparted / lsblk)"
     tput cup 13 15; echo "F.  Fastfetch - Display System Info"
     tput cup 14 15; echo "B.  Btop - System Monitor"
-    tput cup 16 15; echo "S.  Add $USER to sudoers (no sudo pw prompt)"
-    tput cup 17 15; echo "V.  Install open-vm-tools (VMware)"
-    tput cup 18 15; echo "K.  SSH authorized_keys - list / add / remove keys"
-    tput cup 20 15; echo "U.  Update these scripts from GitHub"
-    tput cup 22 15; echo "R.  REBOOT"
-    tput cup 23 15; echo "X.  EXIT"
+    tput cup 15 15; echo "H.  Htop - Process Viewer"
+    tput cup 17 15; echo "S.  Add $USER to sudoers (no sudo pw prompt)"
+    tput cup 18 15; echo "V.  Install open-vm-tools (VMware)"
+    tput cup 19 15; echo "K.  SSH authorized_keys - list / add / remove keys"
+    tput cup 20 15; echo "N.  Change server hostname"
+    tput cup 22 15; echo "U.  Update these scripts from GitHub"
+    tput cup 24 15; echo "R.  REBOOT"
+    tput cup 25 15; echo "X.  EXIT"
 
-    tput bold; tput cup 25 15
+    tput bold; tput cup 27 15
     read -p "Enter your choice [1-X] " choice
     tput clear; tput sgr0
     choice="${choice,,}"
@@ -286,6 +337,12 @@ do
         b)  clear
             if ! pkg_installed btop; then pkg_install btop; fi
             btop ;;
+
+        h)  clear
+            if ! pkg_installed htop; then pkg_install htop; fi
+            htop ;;
+
+        n)  change_hostname ;;
 
         s)  clear
             echo -e "${WHITE}Add $USER to sudoers (no sudo pw prompt)${RESET}"; echo

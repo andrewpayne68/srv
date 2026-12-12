@@ -8,9 +8,11 @@ A cut-down server menu: a system info header (hostname, distro, IP, kernel, memo
 | G | Check local disks (Gparted with a display, `lsblk` / `df` over SSH) |
 | F | Fastfetch |
 | B | Btop |
+| H | Htop |
 | S | Add your user to sudoers (no sudo password prompt) |
 | V | Install open-vm-tools (VMware guests) |
 | K | List the keys in this server's `~/.ssh/authorized_keys`, add a pasted public key (checked with `ssh-keygen`, no duplicates) or remove one (asks first, keeps `authorized_keys.bak`) |
+| N | Change the server hostname: checks the name, asks first, updates `/etc/hosts` (keeps `hosts.bak`) and stops cloud-init setting the old name back at boot |
 | U | Update these scripts from GitHub (see below) |
 | R | Reboot (asks first) |
 | X | Exit |
