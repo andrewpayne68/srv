@@ -1,7 +1,7 @@
 #!/bin/bash
 # menu.sh - cut-down Ubuntu server menu (public)
 # Install / update:  curl -sL andrewpayne68.github.io/srv | bash
-# Version: v1.05 - Andrew Payne and Claude
+# Version: v1.06 - Andrew Payne and Claude
 
 RESET='\033[0m'
 GRAY='\033[0;37m'
@@ -33,13 +33,17 @@ pkg_install() {
 
 pause() { echo " "; read -rsp $'Press any key to continue...\n' -n 1 key; }
 
-# Put ~/scripts on PATH (via ~/.bashrc, and ~/.zshrc if there is one) so menu.sh runs from anywhere.
-# Runs quietly at every start, so servers that update with U get it too. Only adds the line once.
+# Put ~/scripts on PATH and add a 'menu' alias (via ~/.bashrc, and ~/.zshrc if there is one),
+# so menu.sh or just menu runs from anywhere. Runs quietly at every start, so servers that
+# update with U get it too. Each line is only added once; an existing 'menu' alias is left alone.
 ensure_path() {
-    local rc line='[[ ":$PATH:" != *":$HOME/scripts:"* ]] && export PATH="$HOME/scripts:$PATH"  # srv menu'
+    local rc
+    local path_line='[[ ":$PATH:" != *":$HOME/scripts:"* ]] && export PATH="$HOME/scripts:$PATH"  # srv menu'
+    local alias_line="alias menu='bash ~/scripts/menu.sh'  # srv menu alias"
     for rc in ~/.bashrc ~/.zshrc; do
         [ "$rc" = ~/.zshrc ] && [ ! -f "$rc" ] && continue
-        grep -qF '# srv menu' "$rc" 2>/dev/null || printf '\n%s\n' "$line" >> "$rc"
+        grep -qF 'export PATH="$HOME/scripts:$PATH"' "$rc" 2>/dev/null || printf '\n%s\n' "$path_line" >> "$rc"
+        grep -qE '^[[:space:]]*alias menu=' "$rc" 2>/dev/null || printf '%s\n' "$alias_line" >> "$rc"
     done
 }
 ensure_path
@@ -235,7 +239,7 @@ do
     echo "$((UP_SECONDS/3600))h $(((UP_SECONDS%3600)/60))m"
     tput sgr0
 
-    tput cup 9 15; echo -e "${WHITE}UBUNTU SERVER MENU BY ANDY PAYNE & CLAUDE - V1.05${RESET}"
+    tput cup 9 15; echo -e "${WHITE}UBUNTU SERVER MENU BY ANDY PAYNE & CLAUDE - V1.06${RESET}"
 
     tput cup 11 15; echo "1.  Update Ubuntu with ubupdate.sh"
     tput cup 12 15; echo "G.  Check Local Disks (Gparted / lsblk)"

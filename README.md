@@ -22,6 +22,6 @@ curl -sL andrewpayne68.github.io/srv | bash
 ```
 
 Downloads `menu.sh` and `ubupdate.sh` to `~/scripts` and starts the menu. Run it again to update.
-Afterwards just type `menu.sh` from any folder: `~/scripts` is added to your PATH in `~/.bashrc` (open a new login, or run `source ~/.bashrc` once). Use option U to update.
+Afterwards just type `menu` (or `menu.sh`) from any folder: a `menu` alias and `~/scripts` on your PATH are added to `~/.bashrc` (open a new login, or run `source ~/.bashrc` once). Use option U to update.
 
 It will not touch `~/scripts` if that folder is a git checkout.

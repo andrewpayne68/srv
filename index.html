@@ -2,7 +2,7 @@
 # srv installer - downloads the Ubuntu server menu to ~/scripts and runs it
 # Usage:  curl -sL andrewpayne68.github.io/srv | bash
 # Run it again at any time to update.
-# Version: v1.03 - Andrew Payne and Claude
+# Version: v1.04 - Andrew Payne and Claude
 
 main() {
     local BASE="https://raw.githubusercontent.com/andrewpayne68/srv/main"
@@ -32,13 +32,16 @@ main() {
         fi
     done
 
-    # Put ~/scripts on PATH so menu.sh runs from anywhere (menu.sh does the same at every start)
-    local rc line='[[ ":$PATH:" != *":$HOME/scripts:"* ]] && export PATH="$HOME/scripts:$PATH"  # srv menu'
+    # Put ~/scripts on PATH and add a 'menu' alias (menu.sh does the same at every start)
+    local rc
+    local path_line='[[ ":$PATH:" != *":$HOME/scripts:"* ]] && export PATH="$HOME/scripts:$PATH"  # srv menu'
+    local alias_line="alias menu='bash ~/scripts/menu.sh'  # srv menu alias"
     for rc in ~/.bashrc ~/.zshrc; do
         [ "$rc" = ~/.zshrc ] && [ ! -f "$rc" ] && continue
-        grep -qF '# srv menu' "$rc" 2>/dev/null || printf '\n%s\n' "$line" >> "$rc"
+        grep -qF 'export PATH="$HOME/scripts:$PATH"' "$rc" 2>/dev/null || printf '\n%s\n' "$path_line" >> "$rc"
+        grep -qE '^[[:space:]]*alias menu=' "$rc" 2>/dev/null || printf '%s\n' "$alias_line" >> "$rc"
     done
-    echo -e "${WHITE}~/scripts is on your PATH - type menu.sh from any folder (new logins, or run: source ~/.bashrc)${RESET}"
+    echo -e "${WHITE}Type menu from any folder (new logins, or run: source ~/.bashrc)${RESET}"
 
     # When piped into bash, stdin is the download - give the menu the keyboard back
     if { true </dev/tty; } 2>/dev/null; then
