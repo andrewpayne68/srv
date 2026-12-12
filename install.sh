@@ -2,10 +2,11 @@
 # srv installer - downloads the Ubuntu server menu to ~/scripts and runs it
 # Usage:  curl -sL andrewpayne68.github.io/srv | bash
 # Run it again at any time to update.
-# Version: v1.01 - Andrew Payne and Claude
+# Version: v1.02 - Andrew Payne and Claude
 
 main() {
     local BASE="https://raw.githubusercontent.com/andrewpayne68/srv/main"
+    local API="https://api.github.com/repos/andrewpayne68/srv/contents"
     local DIR="$HOME/scripts"
     local WHITE='\033[1;37m' RED='\033[1;31m' RESET='\033[0m'
 
@@ -18,7 +19,9 @@ main() {
     mkdir -p "$DIR" || return 1
     echo -e "${WHITE}Downloading server menu to ~/scripts...${RESET}"
     for f in menu.sh ubupdate.sh; do
-        if curl -fsSL "$BASE/$f?$(date +%s)" -o "$DIR/$f.tmp"; then
+        # API first: raw.githubusercontent.com can serve a copy ~5 minutes old after a push
+        if { curl -fsSL -H "Accept: application/vnd.github.raw" "$API/$f?ref=main" -o "$DIR/$f.tmp" 2>/dev/null \
+               || curl -fsSL "$BASE/$f?$(date +%s)" -o "$DIR/$f.tmp"; } && [ -s "$DIR/$f.tmp" ]; then
             mv -f "$DIR/$f.tmp" "$DIR/$f"
             chmod 755 "$DIR/$f"
             echo "  $f"
