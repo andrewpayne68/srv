@@ -8,6 +8,9 @@ A cut-down server menu: system info header plus
 | G | Check local disks (Gparted with a display, `lsblk` / `df` over SSH) |
 | F | Fastfetch |
 | B | Btop |
+| S | Add your user to sudoers (no sudo password prompt) |
+| V | Install open-vm-tools (VMware guests) |
+| K | Upload your SSH public key to a server (`ssh-copy-id`, makes an ed25519 key if you have none) |
 | R | Reboot (asks first) |
 | X | Exit |
 
