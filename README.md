@@ -10,7 +10,7 @@ A cut-down server menu: system info header plus
 | B | Btop |
 | S | Add your user to sudoers (no sudo password prompt) |
 | V | Install open-vm-tools (VMware guests) |
-| K | Upload your SSH public key to a server (`ssh-copy-id`, makes an ed25519 key if you have none) |
+| K | Paste an SSH public key into this server's `~/.ssh/authorized_keys` (checked with `ssh-keygen`, no duplicates) |
 | R | Reboot (asks first) |
 | X | Exit |
 

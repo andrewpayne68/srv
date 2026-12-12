@@ -1,7 +1,7 @@
 #!/bin/bash
 # menu.sh - cut-down Ubuntu server menu (public)
 # Install / update:  curl -sL andrewpayne68.github.io/srv | bash
-# Version: v1.01 - Andrew Payne and Claude
+# Version: v1.02 - Andrew Payne and Claude
 
 RESET='\033[0m'
 GRAY='\033[0;37m'
@@ -67,7 +67,7 @@ do
     echo "$((UP_SECONDS/3600))h $(((UP_SECONDS%3600)/60))m"
     tput sgr0
 
-    tput cup 9 15; echo -e "${WHITE}UBUNTU SERVER MENU BY ANDY PAYNE & CLAUDE - V1.01${RESET}"
+    tput cup 9 15; echo -e "${WHITE}UBUNTU SERVER MENU BY ANDY PAYNE & CLAUDE - V1.02${RESET}"
 
     tput cup 11 15; echo "1.  Update Ubuntu with ubupdate.sh"
     tput cup 12 15; echo "G.  Check Local Disks (Gparted / lsblk)"
@@ -75,7 +75,7 @@ do
     tput cup 14 15; echo "B.  Btop - System Monitor"
     tput cup 16 15; echo "S.  Add $USER to sudoers (no sudo pw prompt)"
     tput cup 17 15; echo "V.  Install open-vm-tools (VMware)"
-    tput cup 18 15; echo "K.  Upload public key to a server (ssh-copy-id)"
+    tput cup 18 15; echo "K.  Add a public key to authorized_keys (paste)"
     tput cup 20 15; echo "R.  REBOOT"
     tput cup 21 15; echo "X.  EXIT"
 
@@ -155,29 +155,35 @@ do
             pause ;;
 
         k)  clear
-            echo -e "${WHITE}Upload public key to a server (ssh-copy-id)${RESET}"; echo
-            # Use the first key found; make an ed25519 one if there is none
-            pubkey=""
-            for k in ~/.ssh/id_ed25519.pub ~/.ssh/id_ecdsa.pub ~/.ssh/id_rsa.pub; do
-                [ -f "$k" ] && { pubkey="$k"; break; }
-            done
-            if [ -z "$pubkey" ]; then
-                read -rp "No SSH key found in ~/.ssh. Create an ed25519 key now? [Y/n] " ans
-                if [[ "${ans,,}" != "n" ]]; then
-                    mkdir -p ~/.ssh && chmod 700 ~/.ssh
-                    ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -C "$USER@$(hostname)"
-                    pubkey=~/.ssh/id_ed25519.pub
-                    echo
+            echo -e "${WHITE}Add a public key to ~/.ssh/authorized_keys${RESET}"
+            echo "Lets that key log in to $USER@$(hostname) without a password."; echo
+            echo "Paste the whole line (e.g. ssh-ed25519 AAAA... andy@laptop) and press Enter:"
+            read -r newkey
+            newkey="$(echo "$newkey" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+            keytmp=$(mktemp)
+            echo "$newkey" > "$keytmp"
+            echo
+            if [ -z "$newkey" ]; then
+                echo "Nothing pasted - no change."
+            elif ! fp=$(ssh-keygen -lf "$keytmp" 2>/dev/null); then
+                echo -e "${RED}** That isn't a valid SSH public key - no change **${RESET}"
+                echo "Use the .pub file, e.g. cat ~/.ssh/id_ed25519.pub on your own machine."
+            else
+                mkdir -p ~/.ssh && chmod 700 ~/.ssh
+                touch ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
+                # Compare on the key itself (type + data), not the comment
+                keydata=$(echo "$newkey" | awk '{print $2}')
+                if grep -qF "$keydata" ~/.ssh/authorized_keys; then
+                    echo -e "${GREEN}That key is already in ~/.ssh/authorized_keys${RESET}"
+                else
+                    # Make sure the file ends with a newline before appending
+                    [ -s ~/.ssh/authorized_keys ] && [ -n "$(tail -c1 ~/.ssh/authorized_keys)" ] && echo >> ~/.ssh/authorized_keys
+                    echo "$newkey" >> ~/.ssh/authorized_keys
+                    echo -e "${GREEN}Key added to ~/.ssh/authorized_keys${RESET}"
                 fi
+                echo "$fp"
             fi
-            if [ -n "$pubkey" ]; then
-                echo "Key: $pubkey"; echo
-                read -p "Enter IP: " rip
-                read -p "Enter username: " ruser
-                if [ -n "$rip" ] && [ -n "$ruser" ]; then
-                    echo; ssh-copy-id -i "$pubkey" "$ruser"@"$rip"
-                fi
-            fi
+            rm -f "$keytmp"
             pause ;;
 
         r)  read -rp "Reboot $(hostname) now? [y/N] " ans
