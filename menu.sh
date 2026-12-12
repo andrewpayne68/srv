@@ -1,7 +1,7 @@
 #!/bin/bash
 # menu.sh - cut-down Ubuntu server menu (public)
 # Install / update:  curl -sL andrewpayne68.github.io/srv | bash
-# Version: v1.02 - Andrew Payne and Claude
+# Version: v1.03 - Andrew Payne and Claude
 
 RESET='\033[0m'
 GRAY='\033[0;37m'
@@ -67,7 +67,7 @@ do
     echo "$((UP_SECONDS/3600))h $(((UP_SECONDS%3600)/60))m"
     tput sgr0
 
-    tput cup 9 15; echo -e "${WHITE}UBUNTU SERVER MENU BY ANDY PAYNE & CLAUDE - V1.02${RESET}"
+    tput cup 9 15; echo -e "${WHITE}UBUNTU SERVER MENU BY ANDY PAYNE & CLAUDE - V1.03${RESET}"
 
     tput cup 11 15; echo "1.  Update Ubuntu with ubupdate.sh"
     tput cup 12 15; echo "G.  Check Local Disks (Gparted / lsblk)"
@@ -75,7 +75,7 @@ do
     tput cup 14 15; echo "B.  Btop - System Monitor"
     tput cup 16 15; echo "S.  Add $USER to sudoers (no sudo pw prompt)"
     tput cup 17 15; echo "V.  Install open-vm-tools (VMware)"
-    tput cup 18 15; echo "K.  Add a public key to authorized_keys (paste)"
+    tput cup 18 15; echo "K.  SSH authorized_keys - list / add a public key"
     tput cup 20 15; echo "R.  REBOOT"
     tput cup 21 15; echo "X.  EXIT"
 
@@ -155,8 +155,18 @@ do
             pause ;;
 
         k)  clear
-            echo -e "${WHITE}Add a public key to ~/.ssh/authorized_keys${RESET}"
-            echo "Lets that key log in to $USER@$(hostname) without a password."; echo
+            echo -e "${WHITE}SSH keys allowed to log in to $USER@$(hostname) (~/.ssh/authorized_keys)${RESET}"; echo
+            keylist=""
+            [ -s ~/.ssh/authorized_keys ] && keylist=$(ssh-keygen -lf ~/.ssh/authorized_keys 2>/dev/null)
+            if [ -n "$keylist" ]; then
+                echo "$keylist" | awk '{printf "  %d. %s\n", NR, $0}'
+            else
+                echo "  No keys found."
+            fi
+            echo
+            read -rp "Add new key? [y/N] " ans
+            if [[ "${ans,,}" != "y" ]]; then pause; continue; fi
+            echo
             echo "Paste the whole line (e.g. ssh-ed25519 AAAA... andy@laptop) and press Enter:"
             read -r newkey
             newkey="$(echo "$newkey" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"

@@ -10,7 +10,7 @@ A cut-down server menu: system info header plus
 | B | Btop |
 | S | Add your user to sudoers (no sudo password prompt) |
 | V | Install open-vm-tools (VMware guests) |
-| K | Paste an SSH public key into this server's `~/.ssh/authorized_keys` (checked with `ssh-keygen`, no duplicates) |
+| K | List the keys in this server's `~/.ssh/authorized_keys`, then optionally paste a new public key (checked with `ssh-keygen`, no duplicates) |
 | R | Reboot (asks first) |
 | X | Exit |
 
