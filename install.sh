@@ -1,0 +1,41 @@
+#!/bin/bash
+# srv installer - downloads the Ubuntu server menu to ~/scripts and runs it
+# Usage:  curl -sL andrewpayne68.github.io/srv | bash
+# Run it again at any time to update.
+# Version: v1.00 - Andrew Payne and Claude
+
+main() {
+    local BASE="https://raw.githubusercontent.com/andrewpayne68/srv/main"
+    local DIR="$HOME/scripts"
+    local WHITE='\033[1;37m' RED='\033[1;31m' RESET='\033[0m'
+
+    # Desktops keep ~/scripts as a git checkout of the full (private) scripts - never overwrite that
+    if [ -d "$DIR/.git" ]; then
+        echo -e "${RED}~/scripts is a git checkout (full scripts) - not overwriting it.${RESET}"
+        return 1
+    fi
+
+    mkdir -p "$DIR" || return 1
+    echo -e "${WHITE}Downloading server menu to ~/scripts...${RESET}"
+    for f in menu.sh ubupdate.sh; do
+        if curl -fsSL "$BASE/$f?$(date +%s)" -o "$DIR/$f.tmp"; then
+            mv -f "$DIR/$f.tmp" "$DIR/$f"
+            chmod 755 "$DIR/$f"
+            echo "  $f"
+        else
+            rm -f "$DIR/$f.tmp"
+            echo -e "${RED}Download of $f failed${RESET}"
+            return 1
+        fi
+    done
+
+    # When piped into bash, stdin is the download - give the menu the keyboard back
+    if [ -r /dev/tty ]; then
+        exec bash "$DIR/menu.sh" </dev/tty
+    else
+        echo "Installed. Run: ~/scripts/menu.sh"
+    fi
+}
+
+# Wrapped in main so a cut-off download never runs half a script
+main "$@"
