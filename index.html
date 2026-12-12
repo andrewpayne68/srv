@@ -2,7 +2,7 @@
 # srv installer - downloads the Ubuntu server menu to ~/scripts and runs it
 # Usage:  curl -sL andrewpayne68.github.io/srv | bash
 # Run it again at any time to update.
-# Version: v1.00 - Andrew Payne and Claude
+# Version: v1.01 - Andrew Payne and Claude
 
 main() {
     local BASE="https://raw.githubusercontent.com/andrewpayne68/srv/main"
@@ -30,7 +30,7 @@ main() {
     done
 
     # When piped into bash, stdin is the download - give the menu the keyboard back
-    if [ -r /dev/tty ]; then
+    if { true </dev/tty; } 2>/dev/null; then
         exec bash "$DIR/menu.sh" </dev/tty
     else
         echo "Installed. Run: ~/scripts/menu.sh"
