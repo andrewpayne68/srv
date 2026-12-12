@@ -1,7 +1,7 @@
 #!/bin/bash
 # menu.sh - cut-down Ubuntu server menu (public)
 # Install / update:  curl -sL andrewpayne68.github.io/srv | bash
-# Version: v1.00 - Andrew Payne and Claude
+# Version: v1.01 - Andrew Payne and Claude
 
 RESET='\033[0m'
 GRAY='\033[0;37m'
@@ -67,16 +67,19 @@ do
     echo "$((UP_SECONDS/3600))h $(((UP_SECONDS%3600)/60))m"
     tput sgr0
 
-    tput cup 9 15; echo -e "${WHITE}UBUNTU SERVER MENU BY ANDY PAYNE & CLAUDE - V1.00${RESET}"
+    tput cup 9 15; echo -e "${WHITE}UBUNTU SERVER MENU BY ANDY PAYNE & CLAUDE - V1.01${RESET}"
 
     tput cup 11 15; echo "1.  Update Ubuntu with ubupdate.sh"
     tput cup 12 15; echo "G.  Check Local Disks (Gparted / lsblk)"
     tput cup 13 15; echo "F.  Fastfetch - Display System Info"
     tput cup 14 15; echo "B.  Btop - System Monitor"
-    tput cup 16 15; echo "R.  REBOOT"
-    tput cup 17 15; echo "X.  EXIT"
+    tput cup 16 15; echo "S.  Add $USER to sudoers (no sudo pw prompt)"
+    tput cup 17 15; echo "V.  Install open-vm-tools (VMware)"
+    tput cup 18 15; echo "K.  Upload public key to a server (ssh-copy-id)"
+    tput cup 20 15; echo "R.  REBOOT"
+    tput cup 21 15; echo "X.  EXIT"
 
-    tput bold; tput cup 19 15
+    tput bold; tput cup 23 15
     read -p "Enter your choice [1-X] " choice
     tput clear; tput sgr0
     choice="${choice,,}"
@@ -110,6 +113,72 @@ do
         b)  clear
             if ! pkg_installed btop; then pkg_install btop; fi
             btop ;;
+
+        s)  clear
+            echo -e "${WHITE}Add $USER to sudoers (no sudo pw prompt)${RESET}"; echo
+            # sudo ignores sudoers.d files with a '.' in the name
+            sudoers_file="/etc/sudoers.d/${USER//./_}"
+            if [ "$EUID" -eq 0 ]; then
+                echo "You are root - nothing to do."
+            elif sudo test -f "$sudoers_file" && sudo grep -q "^$USER ALL=(ALL:ALL) NOPASSWD: ALL" "$sudoers_file"; then
+                echo -e "${GREEN}$USER is already in sudoers ($sudoers_file)${RESET}"
+            else
+                sudoers_tmp=$(mktemp)
+                echo "$USER ALL=(ALL:ALL) NOPASSWD: ALL" > "$sudoers_tmp"
+                if sudo visudo -cf "$sudoers_tmp" >/dev/null; then
+                    sudo install -m 0440 -o root -g root "$sudoers_tmp" "$sudoers_file"
+                    echo -e "${GREEN}$USER added to sudoers ($sudoers_file)${RESET}"
+                else
+                    echo -e "${RED}** sudoers entry failed validation - not installed **${RESET}"
+                fi
+                rm -f "$sudoers_tmp"
+            fi
+            pause ;;
+
+        v)  clear
+            echo -e "${WHITE}Install open-vm-tools (VMware)${RESET}"; echo
+            virt=$(systemd-detect-virt 2>/dev/null)
+            if [ "$virt" != "vmware" ]; then
+                echo -e "${RED}This doesn't look like a VMware VM (detected: ${virt:-none}).${RESET}"
+                read -rp "Install anyway? [y/N] " ans
+                [[ "${ans,,}" != "y" ]] && { pause; continue; }
+            fi
+            if pkg_installed open-vm-tools; then
+                echo -e "${GREEN}open-vm-tools is already installed${RESET}"
+                read -rp "Reinstall? [y/N] " ans
+                [[ "${ans,,}" == "y" ]] && { $SUDO apt-get update -qq; $SUDO apt-get install -y --reinstall open-vm-tools; }
+            else
+                pkg_install open-vm-tools
+            fi
+            $SUDO systemctl enable --now open-vm-tools >/dev/null 2>&1
+            echo; echo -e "${WHITE}open-vm-tools service: $(systemctl is-active open-vm-tools 2>/dev/null)${RESET}"
+            pause ;;
+
+        k)  clear
+            echo -e "${WHITE}Upload public key to a server (ssh-copy-id)${RESET}"; echo
+            # Use the first key found; make an ed25519 one if there is none
+            pubkey=""
+            for k in ~/.ssh/id_ed25519.pub ~/.ssh/id_ecdsa.pub ~/.ssh/id_rsa.pub; do
+                [ -f "$k" ] && { pubkey="$k"; break; }
+            done
+            if [ -z "$pubkey" ]; then
+                read -rp "No SSH key found in ~/.ssh. Create an ed25519 key now? [Y/n] " ans
+                if [[ "${ans,,}" != "n" ]]; then
+                    mkdir -p ~/.ssh && chmod 700 ~/.ssh
+                    ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -C "$USER@$(hostname)"
+                    pubkey=~/.ssh/id_ed25519.pub
+                    echo
+                fi
+            fi
+            if [ -n "$pubkey" ]; then
+                echo "Key: $pubkey"; echo
+                read -p "Enter IP: " rip
+                read -p "Enter username: " ruser
+                if [ -n "$rip" ] && [ -n "$ruser" ]; then
+                    echo; ssh-copy-id -i "$pubkey" "$ruser"@"$rip"
+                fi
+            fi
+            pause ;;
 
         r)  read -rp "Reboot $(hostname) now? [y/N] " ans
             if [[ "${ans,,}" == "y" ]]; then $SUDO reboot; fi ;;
